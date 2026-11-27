@@ -1,0 +1,146 @@
+# 1. Load Dataset
+
+loan <- read.csv("credit_data.csv")
+
+str(loan)
+
+
+# 2. Select Required Columns
+
+loan.subset <- loan[c(
+  "Creditability",
+  "Age..years.",
+  "Sex...Marital.Status",
+  "Occupation",
+  "Account.Balance",
+  "Credit.Amount",
+  "Length.of.current.employment",
+  "Purpose"
+)]
+
+str(loan.subset)
+
+head(loan.subset)
+
+
+# 3. Normalize Data
+
+normalize <- function(x) {
+  return((x - min(x)) / (max(x) - min(x)))
+}
+
+loan.subset.n <- as.data.frame(
+  lapply(loan.subset[, 2:8], normalize)
+)
+
+head(loan.subset.n)
+
+
+# 4. Split Training and Testing Data
+
+set.seed(123)
+
+dat.d <- sample(
+  1:nrow(loan.subset.n),
+  size = nrow(loan.subset.n) * 0.7,
+  replace = FALSE
+)
+
+train.loan <- loan.subset.n[dat.d, ]
+test.loan <- loan.subset.n[-dat.d, ]
+
+train.loan_labels <- factor(loan.subset$Creditability[dat.d])
+
+test.loan_labels <- factor(
+  loan.subset$Creditability[-dat.d],
+  levels = levels(train.loan_labels)
+)
+
+
+# 5. Load KNN Library
+
+library(class)
+
+NROW(train.loan_labels)
+
+
+# 6. Apply KNN with K = 26
+
+knn.26 <- knn(
+  train = train.loan,
+  test = test.loan,
+  cl = train.loan_labels,
+  k = 26
+)
+
+
+# 7. Apply KNN with K = 27
+
+knn.27 <- knn(
+  train = train.loan,
+  test = test.loan,
+  cl = train.loan_labels,
+  k = 27
+)
+
+
+# 8. Calculate Accuracy
+
+ACC.26 <- 100 * sum(
+  test.loan_labels == knn.26
+) / NROW(test.loan_labels)
+
+ACC.27 <- 100 * sum(
+  test.loan_labels == knn.27
+) / NROW(test.loan_labels)
+
+ACC.26
+ACC.27
+
+
+# 9. Display Confusion Tables
+
+table(knn.26, test.loan_labels)
+
+table(knn.27, test.loan_labels)
+
+
+# 10. Confusion Matrix
+
+library(caret)
+
+confusionMatrix(
+  factor(knn.26, levels = levels(test.loan_labels)),
+  test.loan_labels
+)
+
+
+# 11. Find Optimal K Value
+
+k.optm <- numeric(28)
+
+for (i in 1:28) {
+
+  knn.mod <- knn(
+    train = train.loan,
+    test = test.loan,
+    cl = train.loan_labels,
+    k = i
+  )
+
+  k.optm[i] <- 100 * sum(
+    test.loan_labels == knn.mod
+  ) / NROW(test.loan_labels)
+
+  cat(i, "=", k.optm[i], "\n")
+}
+
+
+# 12. Plot K Value and Accuracy
+
+plot(
+  k.optm,
+  type = "b",
+  xlab = "K-Value",
+  ylab = "Accuracy Level"
+)
