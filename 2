@@ -1,0 +1,149 @@
+# 1. Load Libraries
+
+library(dplyr)
+library(ggplot2)
+library(corrplot)
+
+
+# 2. Load Datasets
+
+cars_multi <- read.csv("cars_multi.csv", stringsAsFactors = FALSE)
+cars_price <- read.csv("cars_price.csv")
+
+head(cars_multi)
+head(cars_price)
+
+
+# 3. Display Dataset Information
+
+dim(cars_multi)
+dim(cars_price)
+
+cars <- left_join(cars_multi, cars_price, by = "ID")
+
+colnames(cars)
+sum(!complete.cases(cars))
+summary(cars)
+str(cars)
+
+
+# 4. Histogram of MPG
+
+ggplot(cars, aes(mpg)) +
+  geom_histogram(binwidth = 5) +
+  labs(title = "Histogram of MPG", y = "Count") +
+  theme_classic()
+
+
+# 5. Bar Plot of Cylinders
+
+ggplot(cars, aes(cylinders)) +
+  geom_bar() +
+  labs(title = "Cylinders", y = "Count") +
+  theme_classic()
+
+
+# 6. Box Plot of Displacement
+
+boxplot(
+  cars$displacement,
+  main = "Box Plot Displacement",
+  xlab = "",
+  ylab = "Displacement"
+)
+
+
+# 7. Count Missing Horsepower Values
+
+sum(trimws(as.character(cars$horsepower)) == "?", na.rm = TRUE)
+
+
+# 8. Histogram of Weight
+
+ggplot(cars, aes(weight)) +
+  geom_histogram(binwidth = 5) +
+  labs(title = "Histogram of Weight", y = "Count") +
+  theme_classic()
+
+
+# 9. Density Plot of Acceleration
+
+ggplot(cars, aes(acceleration)) +
+  geom_density() +
+  labs(title = "Density of Weight") +
+  theme_classic()
+
+
+# 10. Bar Plot of Car Models
+
+to_Plot <- as.data.frame(table(cars$model))
+
+colnames(to_Plot) <- c("Model", "Frequency")
+
+ggplot(to_Plot, aes(x = Model, y = Frequency)) +
+  geom_bar(stat = "identity") +
+  labs(title = "Model") +
+  theme_classic()
+
+
+# 11. Bar Plot of Origin
+
+ggplot(cars, aes(origin)) +
+  geom_bar() +
+  labs(title = "Origin", y = "Count") +
+  theme_classic()
+
+
+# 12. Box Plot of Price
+
+cars$price <- as.integer(cars$price)
+
+boxplot(
+  cars$price,
+  main = "Price BoxPlot",
+  xlab = "",
+  ylab = "Price"
+)
+
+
+# 13. Find Common Prices
+
+to_Plot <- as.data.frame(table(cars$price))
+
+colnames(to_Plot) <- c("Price", "Frequency")
+
+to_Plot <- head(to_Plot[order(-to_Plot[, 2]), ])
+
+ggplot(to_Plot, aes(x = reorder(Price, Frequency), y = Frequency)) +
+  geom_bar(stat = "identity") +
+  labs(title = "Common Price", x = "Price") +
+  theme_classic() +
+  coord_flip()
+
+
+# 14. Convert Horsepower into Numeric
+
+cars$horsepower <- trimws(as.character(cars$horsepower))
+
+cars$horsepower[cars$horsepower == "?"] <- NA
+
+cars$horsepower <- as.numeric(cars$horsepower)
+
+
+# 15. Remove Missing Values
+
+cars <- cars[complete.cases(cars), ]
+
+
+# 16. Remove ID Column
+
+cars <- cars[, -1]
+
+
+# 17. Correlation Matrix
+
+nums <- sapply(cars, is.numeric)
+
+correlations <- cor(cars[, nums])
+
+corrplot(correlations, order = "hclust")
