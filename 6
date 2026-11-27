@@ -1,0 +1,154 @@
+# 1. Load Libraries
+
+library(recommenderlab)
+library(ggplot2)
+library(data.table)
+
+
+# 2. Load Dataset
+
+df_data <- fread("data.csv")
+
+df_data[, InvoiceDate := as.Date(InvoiceDate)]
+
+
+# 3. Remove Invalid Values
+
+df_data[Quantity <= 0, Quantity := NA]
+
+df_data[UnitPrice <= 0, UnitPrice := NA]
+
+df_data <- na.omit(df_data)
+
+
+# 4. Prepare Item Details
+
+setkeyv(df_data, c("StockCode", "Description"))
+
+itemCode <- unique(
+  df_data[, c("StockCode", "Description")]
+)
+
+setkeyv(df_data, NULL)
+
+
+# 5. Create Customer-Item Matrix
+
+df_train_ori <- dcast(
+  df_data,
+  CustomerID ~ StockCode,
+  value.var = "Quantity",
+  fun.aggregate = sum,
+  fill = 0
+)
+
+
+# 6. Store Customer IDs
+
+CustomerId <- df_train_ori$CustomerID
+
+df_train_ori <- as.data.frame(df_train_ori)
+
+rownames(df_train_ori) <- as.character(CustomerId)
+
+df_train_ori$CustomerID <- NULL
+
+
+# 7. Convert Data into Matrix
+
+df_train <- as.matrix(df_train_ori)
+
+
+# 8. Remove Rows and Columns with Low Transactions
+
+keep_rows <- rowSums(df_train) > 5
+
+keep_cols <- colSums(df_train) > 5
+
+df_train <- df_train[keep_rows, keep_cols, drop = FALSE]
+
+CustomerId <- CustomerId[keep_rows]
+
+
+# 9. Convert into Binary Rating Matrix
+
+df_train <- binarize(
+  as(df_train, "realRatingMatrix"),
+  minRating = 1
+)
+
+
+# 10. Split Training and Testing Data
+
+set.seed(123)
+
+which_train <- sample(
+  c(TRUE, FALSE),
+  size = nrow(df_train),
+  replace = TRUE,
+  prob = c(0.8, 0.2)
+)
+
+x <- df_train[which_train, ]
+
+y <- df_train[!which_train, ]
+
+
+# 11. Display Recommendation Models
+
+recommender_models <- recommenderRegistry$get_entries(
+  dataType = "binaryRatingMatrix"
+)
+
+recommender_models$IBCF_binaryRatingMatrix$parameters
+
+
+# 12. Build Item-Based Collaborative Filtering Model
+
+method <- "IBCF"
+
+parameter <- list(method = "Jaccard")
+
+n_recommended <- 5
+
+recc_model <- Recommender(
+  data = x,
+  method = method,
+  parameter = parameter
+)
+
+
+# 13. Display Model Details
+
+model_details <- getModel(recc_model)
+
+
+# 14. Generate Recommendations
+
+recc_predicted <- predict(
+  object = recc_model,
+  newdata = y,
+  n = n_recommended,
+  type = "topNList"
+)
+
+
+# 15. Display First Five Recommendations
+
+as(recc_predicted, "list")[1:5]
+
+
+# 16. Display Customer ID
+
+user_1 <- CustomerId[
+  which_train == FALSE
+][1]
+
+
+# 17. Display Recommended Items
+
+vvv <- recc_predicted@items[[1]]
+
+vvv <- rownames(model_details$sim)[vvv]
+
+itemCode[match(vvv, itemCode$StockCode)]
