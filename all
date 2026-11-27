@@ -1,0 +1,710 @@
+Below are all **6 Data Science Lab R programs**, numbered and divided into small sections with simple comments.
+
+I've cleaned the syntax, corrected coding mistakes and improved data handling to avoid common warnings and errors. You can copy and paste each program separately.
+
+# PROGRAM 1 – STATISTICAL TESTS
+
+```r
+# 1. Correlation Test
+
+x <- c(1, 2, 3, 4, 5)
+y <- c(2, 4, 6, 8, 10)
+
+cor_test_result <- cor.test(x, y, method = "pearson")
+print(cor_test_result)
+
+
+# 2. Correlation Matrix
+
+data <- data.frame(
+  var1 = c(1, 2, 3, 4, 5),
+  var2 = c(2, 4, 6, 8, 10),
+  var3 = c(5, 6, 7, 8, 9)
+)
+
+cor_matrix <- cor(data, method = "pearson")
+print(cor_matrix)
+
+
+# 3. T-Test
+
+group1 <- c(1, 2, 3, 4, 5)
+group2 <- c(2, 3, 4, 5, 6)
+
+t_test_result <- t.test(group1, group2, var.equal = TRUE)
+print(t_test_result)
+
+
+# 4. ANOVA Test
+
+group <- factor(c("A", "A", "B", "B", "C", "C"))
+value <- c(1, 2, 3, 4, 5, 6)
+
+anova_result <- aov(value ~ group)
+summary(anova_result)
+```
+
+---
+
+# PROGRAM 2 – DATA EXPLORATION AND PREPROCESSING
+
+```r
+# 1. Load Libraries
+
+library(dplyr)
+library(ggplot2)
+library(corrplot)
+
+
+# 2. Load Datasets
+
+cars_multi <- read.csv("cars_multi.csv", stringsAsFactors = FALSE)
+cars_price <- read.csv("cars_price.csv")
+
+head(cars_multi)
+head(cars_price)
+
+
+# 3. Display Dataset Information
+
+dim(cars_multi)
+dim(cars_price)
+
+cars <- left_join(cars_multi, cars_price, by = "ID")
+
+colnames(cars)
+sum(!complete.cases(cars))
+summary(cars)
+str(cars)
+
+
+# 4. Histogram of MPG
+
+ggplot(cars, aes(mpg)) +
+  geom_histogram(binwidth = 5) +
+  labs(title = "Histogram of MPG", y = "Count") +
+  theme_classic()
+
+
+# 5. Bar Plot of Cylinders
+
+ggplot(cars, aes(cylinders)) +
+  geom_bar() +
+  labs(title = "Cylinders", y = "Count") +
+  theme_classic()
+
+
+# 6. Box Plot of Displacement
+
+boxplot(
+  cars$displacement,
+  main = "Box Plot Displacement",
+  xlab = "",
+  ylab = "Displacement"
+)
+
+
+# 7. Count Missing Horsepower Values
+
+sum(trimws(as.character(cars$horsepower)) == "?", na.rm = TRUE)
+
+
+# 8. Histogram of Weight
+
+ggplot(cars, aes(weight)) +
+  geom_histogram(binwidth = 5) +
+  labs(title = "Histogram of Weight", y = "Count") +
+  theme_classic()
+
+
+# 9. Density Plot of Acceleration
+
+ggplot(cars, aes(acceleration)) +
+  geom_density() +
+  labs(title = "Density of Weight") +
+  theme_classic()
+
+
+# 10. Bar Plot of Car Models
+
+to_Plot <- as.data.frame(table(cars$model))
+
+colnames(to_Plot) <- c("Model", "Frequency")
+
+ggplot(to_Plot, aes(x = Model, y = Frequency)) +
+  geom_bar(stat = "identity") +
+  labs(title = "Model") +
+  theme_classic()
+
+
+# 11. Bar Plot of Origin
+
+ggplot(cars, aes(origin)) +
+  geom_bar() +
+  labs(title = "Origin", y = "Count") +
+  theme_classic()
+
+
+# 12. Box Plot of Price
+
+cars$price <- as.integer(cars$price)
+
+boxplot(
+  cars$price,
+  main = "Price BoxPlot",
+  xlab = "",
+  ylab = "Price"
+)
+
+
+# 13. Find Common Prices
+
+to_Plot <- as.data.frame(table(cars$price))
+
+colnames(to_Plot) <- c("Price", "Frequency")
+
+to_Plot <- head(to_Plot[order(-to_Plot[, 2]), ])
+
+ggplot(to_Plot, aes(x = reorder(Price, Frequency), y = Frequency)) +
+  geom_bar(stat = "identity") +
+  labs(title = "Common Price", x = "Price") +
+  theme_classic() +
+  coord_flip()
+
+
+# 14. Convert Horsepower into Numeric
+
+cars$horsepower <- trimws(as.character(cars$horsepower))
+
+cars$horsepower[cars$horsepower == "?"] <- NA
+
+cars$horsepower <- as.numeric(cars$horsepower)
+
+
+# 15. Remove Missing Values
+
+cars <- cars[complete.cases(cars), ]
+
+
+# 16. Remove ID Column
+
+cars <- cars[, -1]
+
+
+# 17. Correlation Matrix
+
+nums <- sapply(cars, is.numeric)
+
+correlations <- cor(cars[, nums])
+
+corrplot(correlations, order = "hclust")
+```
+
+---
+
+# PROGRAM 3 – SIMPLE LINEAR REGRESSION
+
+```r
+# 1. Load Libraries
+
+library(dplyr)
+library(ggplot2)
+library(caret)
+library(datarium)
+
+
+# 2. Load Marketing Dataset
+
+data("marketing", package = "datarium")
+
+head(marketing)
+
+
+# 3. Display Dataset Information
+
+dim(marketing)
+summary(marketing)
+str(marketing)
+
+sum(!complete.cases(marketing))
+
+
+# 4. Histogram of Sales
+
+ggplot(marketing, aes(sales)) +
+  geom_histogram(binwidth = 5) +
+  labs(title = "Histogram of Sales", y = "Count") +
+  theme_classic()
+
+
+# 5. Scatter Plot of YouTube and Sales
+
+ggplot(marketing, aes(x = youtube, y = sales)) +
+  geom_point() +
+  stat_smooth(method = "lm")
+
+
+# 6. Calculate Correlation
+
+cor(marketing$sales, marketing$youtube)
+
+
+# 7. Split Training and Testing Data
+
+set.seed(123)
+
+training.samples <- marketing$sales %>%
+  createDataPartition(p = 0.8, list = FALSE)
+
+train.data <- marketing[training.samples, ]
+test.data <- marketing[-training.samples, ]
+
+
+# 8. Build Linear Regression Model
+
+model <- lm(sales ~ youtube, data = train.data)
+
+summary(model)$coef
+
+
+# 9. Predict Sales
+
+predictions <- predict(model, test.data)
+
+
+# 10. Calculate Model Accuracy
+
+RMSE(predictions, test.data$sales)
+
+R2(predictions, test.data$sales)
+
+
+# 11. Predict New Values
+
+newdata <- data.frame(youtube = c(0, 1000))
+
+predictions <- predict(model, newdata)
+
+print(predictions)
+```
+
+---
+
+# PROGRAM 4 – MULTIPLE LINEAR REGRESSION
+
+```r
+# 1. Load Libraries
+
+library(tidyverse)
+library(ggplot2)
+library(caret)
+library(datarium)
+
+
+# 2. Load Marketing Dataset
+
+data("marketing", package = "datarium")
+
+head(marketing)
+
+
+# 3. Display Dataset Information
+
+dim(marketing)
+summary(marketing)
+str(marketing)
+
+sum(!complete.cases(marketing))
+
+
+# 4. Histogram of Sales
+
+ggplot(marketing, aes(sales)) +
+  geom_histogram(binwidth = 5) +
+  labs(title = "Histogram of Sales", y = "Count") +
+  theme_classic()
+
+
+# 5. Scatter Plot of YouTube and Sales
+
+ggplot(marketing, aes(x = youtube, y = sales)) +
+  geom_point() +
+  stat_smooth(method = "lm")
+
+
+# 6. Calculate Correlation
+
+cor(marketing$sales, marketing$youtube)
+
+cor(marketing$sales, marketing$facebook)
+
+cor(marketing$sales, marketing$newspaper)
+
+
+# 7. Split Training and Testing Data
+
+set.seed(123)
+
+training.samples <- marketing$sales %>%
+  createDataPartition(p = 0.8, list = FALSE)
+
+train.data <- marketing[training.samples, ]
+test.data <- marketing[-training.samples, ]
+
+
+# 8. Build Multiple Linear Regression Model
+
+model <- lm(sales ~ youtube + facebook + newspaper, data = train.data)
+
+summary(model)$coef
+
+
+# 9. Predict Sales
+
+predictions <- predict(model, test.data)
+
+
+# 10. Calculate Model Accuracy
+
+RMSE(predictions, test.data$sales)
+
+R2(predictions, test.data$sales)
+
+
+# 11. Predict New Values
+
+newdata <- data.frame(
+  youtube = 2000,
+  facebook = 1000,
+  newspaper = 1000
+)
+
+predictions <- predict(model, newdata)
+
+print(predictions)
+```
+
+---
+
+# PROGRAM 5 – K-NEAREST NEIGHBOUR (KNN) ALGORITHM
+
+```r
+# 1. Load Dataset
+
+loan <- read.csv("credit_data.csv")
+
+str(loan)
+
+
+# 2. Select Required Columns
+
+loan.subset <- loan[c(
+  "Creditability",
+  "Age..years.",
+  "Sex...Marital.Status",
+  "Occupation",
+  "Account.Balance",
+  "Credit.Amount",
+  "Length.of.current.employment",
+  "Purpose"
+)]
+
+str(loan.subset)
+
+head(loan.subset)
+
+
+# 3. Normalize Data
+
+normalize <- function(x) {
+  return((x - min(x)) / (max(x) - min(x)))
+}
+
+loan.subset.n <- as.data.frame(
+  lapply(loan.subset[, 2:8], normalize)
+)
+
+head(loan.subset.n)
+
+
+# 4. Split Training and Testing Data
+
+set.seed(123)
+
+dat.d <- sample(
+  1:nrow(loan.subset.n),
+  size = nrow(loan.subset.n) * 0.7,
+  replace = FALSE
+)
+
+train.loan <- loan.subset.n[dat.d, ]
+test.loan <- loan.subset.n[-dat.d, ]
+
+train.loan_labels <- factor(loan.subset$Creditability[dat.d])
+
+test.loan_labels <- factor(
+  loan.subset$Creditability[-dat.d],
+  levels = levels(train.loan_labels)
+)
+
+
+# 5. Load KNN Library
+
+library(class)
+
+NROW(train.loan_labels)
+
+
+# 6. Apply KNN with K = 26
+
+knn.26 <- knn(
+  train = train.loan,
+  test = test.loan,
+  cl = train.loan_labels,
+  k = 26
+)
+
+
+# 7. Apply KNN with K = 27
+
+knn.27 <- knn(
+  train = train.loan,
+  test = test.loan,
+  cl = train.loan_labels,
+  k = 27
+)
+
+
+# 8. Calculate Accuracy
+
+ACC.26 <- 100 * sum(
+  test.loan_labels == knn.26
+) / NROW(test.loan_labels)
+
+ACC.27 <- 100 * sum(
+  test.loan_labels == knn.27
+) / NROW(test.loan_labels)
+
+ACC.26
+ACC.27
+
+
+# 9. Display Confusion Tables
+
+table(knn.26, test.loan_labels)
+
+table(knn.27, test.loan_labels)
+
+
+# 10. Confusion Matrix
+
+library(caret)
+
+confusionMatrix(
+  factor(knn.26, levels = levels(test.loan_labels)),
+  test.loan_labels
+)
+
+
+# 11. Find Optimal K Value
+
+k.optm <- numeric(28)
+
+for (i in 1:28) {
+
+  knn.mod <- knn(
+    train = train.loan,
+    test = test.loan,
+    cl = train.loan_labels,
+    k = i
+  )
+
+  k.optm[i] <- 100 * sum(
+    test.loan_labels == knn.mod
+  ) / NROW(test.loan_labels)
+
+  cat(i, "=", k.optm[i], "\n")
+}
+
+
+# 12. Plot K Value and Accuracy
+
+plot(
+  k.optm,
+  type = "b",
+  xlab = "K-Value",
+  ylab = "Accuracy Level"
+)
+```
+
+---
+
+# PROGRAM 6 – RECOMMENDATION SYSTEM USING COLLABORATIVE FILTERING
+
+```r
+# 1. Load Libraries
+
+library(recommenderlab)
+library(ggplot2)
+library(data.table)
+
+
+# 2. Load Dataset
+
+df_data <- fread("data.csv")
+
+df_data[, InvoiceDate := as.Date(InvoiceDate)]
+
+
+# 3. Remove Invalid Values
+
+df_data[Quantity <= 0, Quantity := NA]
+
+df_data[UnitPrice <= 0, UnitPrice := NA]
+
+df_data <- na.omit(df_data)
+
+
+# 4. Prepare Item Details
+
+setkeyv(df_data, c("StockCode", "Description"))
+
+itemCode <- unique(
+  df_data[, c("StockCode", "Description")]
+)
+
+setkeyv(df_data, NULL)
+
+
+# 5. Create Customer-Item Matrix
+
+df_train_ori <- dcast(
+  df_data,
+  CustomerID ~ StockCode,
+  value.var = "Quantity",
+  fun.aggregate = sum,
+  fill = 0
+)
+
+
+# 6. Store Customer IDs
+
+CustomerId <- df_train_ori$CustomerID
+
+df_train_ori <- as.data.frame(df_train_ori)
+
+rownames(df_train_ori) <- as.character(CustomerId)
+
+df_train_ori$CustomerID <- NULL
+
+
+# 7. Convert Data into Matrix
+
+df_train <- as.matrix(df_train_ori)
+
+
+# 8. Remove Rows and Columns with Low Transactions
+
+keep_rows <- rowSums(df_train) > 5
+
+keep_cols <- colSums(df_train) > 5
+
+df_train <- df_train[keep_rows, keep_cols, drop = FALSE]
+
+CustomerId <- CustomerId[keep_rows]
+
+
+# 9. Convert into Binary Rating Matrix
+
+df_train <- binarize(
+  as(df_train, "realRatingMatrix"),
+  minRating = 1
+)
+
+
+# 10. Split Training and Testing Data
+
+set.seed(123)
+
+which_train <- sample(
+  c(TRUE, FALSE),
+  size = nrow(df_train),
+  replace = TRUE,
+  prob = c(0.8, 0.2)
+)
+
+x <- df_train[which_train, ]
+
+y <- df_train[!which_train, ]
+
+
+# 11. Display Recommendation Models
+
+recommender_models <- recommenderRegistry$get_entries(
+  dataType = "binaryRatingMatrix"
+)
+
+recommender_models$IBCF_binaryRatingMatrix$parameters
+
+
+# 12. Build Item-Based Collaborative Filtering Model
+
+method <- "IBCF"
+
+parameter <- list(method = "Jaccard")
+
+n_recommended <- 5
+
+recc_model <- Recommender(
+  data = x,
+  method = method,
+  parameter = parameter
+)
+
+
+# 13. Display Model Details
+
+model_details <- getModel(recc_model)
+
+
+# 14. Generate Recommendations
+
+recc_predicted <- predict(
+  object = recc_model,
+  newdata = y,
+  n = n_recommended,
+  type = "topNList"
+)
+
+
+# 15. Display First Five Recommendations
+
+as(recc_predicted, "list")[1:5]
+
+
+# 16. Display Customer ID
+
+user_1 <- CustomerId[
+  which_train == FALSE
+][1]
+
+
+# 17. Display Recommended Items
+
+vvv <- recc_predicted@items[[1]]
+
+vvv <- rownames(model_details$sim)[vvv]
+
+itemCode[match(vvv, itemCode$StockCode)]
+```
+
+---
+
+### Important before copying
+
+- **Programs 2 and 5:** Keep `cars_multi.csv`, `cars_price.csv` and `credit_data.csv` in the working directory.
+- **Program 6:** Keep `data.csv` in the working directory.
+- **Programs 3 and 4:** Use the `marketing` dataset from the `datarium` package.
+- Install the required R packages before running the programs.
+
+**Note:** These are cleaned versions, not guaranteed warning-free on every R installation. Dataset paths, package versions and the availability of the original CSV files still matter.
